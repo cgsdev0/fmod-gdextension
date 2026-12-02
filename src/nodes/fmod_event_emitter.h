@@ -409,6 +409,7 @@ namespace godot {
     void FmodEventEmitter<Derived, NodeType>::_set_parameter_value(FmodEventEmitter::Parameter* parameter,
                                                                    const Variant& p_property) {
         parameter->value = p_property;
+        parameter->variant_type = p_property.get_type();
 
         if (_event.is_null() || !_event->is_valid()) { return; }
 
