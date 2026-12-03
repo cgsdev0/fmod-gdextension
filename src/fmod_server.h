@@ -77,10 +77,10 @@ namespace godot {
         };
 
         struct ParameterValue {
-            ParameterIdentifier identifier;
+            ParameterIdentifier identifier = {};
             Variant value;
-            Variant::Type variant_type;
-            bool should_load_by_id;
+            Variant::Type variant_type = Variant::NIL;
+            bool should_load_by_id = false;
         };
 
     private:
@@ -344,10 +344,10 @@ namespace godot {
             }
 
             if (parameter.variant_type == Variant::Type::STRING) {
-                p_event->set_parameter_by_name_with_label(*parameter.identifier.name, parameter.value);
+                p_event->set_parameter_by_name_with_label(parameter.name, parameter.value);
                 continue;
             }
-            p_event->set_parameter_by_name(*parameter.identifier.name, parameter.value);
+            p_event->set_parameter_by_name(parameter.name, parameter.value);
         }
     }
 }// namespace godot

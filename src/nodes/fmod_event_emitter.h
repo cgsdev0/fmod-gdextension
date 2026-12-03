@@ -23,7 +23,7 @@ namespace godot {
     class FmodEventEmitter : public NodeType {
         struct Parameter : public FmodServer::ParameterValue {
             String name;
-            uint64_t id;
+            uint64_t id = 0;
             PackedStringArray labels;
 
             bool operator==(const Parameter& parameter) const { return id == parameter.id; }
