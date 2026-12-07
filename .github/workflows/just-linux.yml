@@ -1,0 +1,110 @@
+name: 🌈 Release
+on:
+  push:
+    tags:
+      - '\d+.\d+.\d+-\d+.\d+.\d+'
+  workflow_dispatch: {}
+
+# Global Settings
+env:
+  GODOT_VERSION: 4.5
+  NDK_VERSION: 28.2.13676358
+  TARGET_PATH: demo/addons/fmod/libs/
+  TARGET_NAME: libGodotFmod
+  FMOD_VERSION: 20306
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu Editor Compilation
+            os: "ubuntu-22.04"
+            platform: linux
+            target: editor
+            fmod-executable-suffix: linux.tar.gz
+            fmod-core-platform-folder: linux/core/lib/x86_64
+            fmod-studio-platform-folder: linux/studio/lib/x86_64
+            fmod-library-suffix: so
+            godot-executable-download-suffix: linux.x86_64.zip
+            godot-executable: Godot_v$GODOT_VERSION-stable_linux.x86_64
+            shell: bash
+
+          - name: Ubuntu Debug Compilation
+            os: "ubuntu-22.04"
+            platform: linux
+            target: template_debug
+            fmod-executable-suffix: linux.tar.gz
+            shell: bash
+
+          - name: Ubuntu Release Compilation
+            os: "ubuntu-22.04"
+            platform: linux
+            target: template_release
+            fmod-executable-suffix: linux.tar.gz
+            shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          submodules: recursive
+
+      - name: Compile native plugin
+        uses: ./.github/actions/create-native-build
+        with:
+          platform: ${{ matrix.platform }}
+          target: ${{ matrix.target }}
+          additional-python-packages: ${{ matrix.additional-python-packages }}
+          flags: ${{ matrix.flags }}
+          fmod-executable-suffix: ${{ matrix.fmod-executable-suffix }}
+          fmod-user: ${{ secrets.FMODUSER }}
+          fmod-password: ${{ secrets.FMODPASS }}
+          shell: ${{ matrix.shell }}
+
+  package-godot-addon:
+    needs: [build]
+    strategy:
+      matrix:
+        include:
+          - os: "ubuntu-22.04"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+        with:
+          lfs: true
+          submodules: recursive
+
+      - name: Download linux editor libraries
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-editor
+          path: demo/addons/fmod/libs/linux/
+
+      - name: Download linux template_debug libraries
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-template_debug
+          path: demo/addons/fmod/libs/linux/
+
+      - name: Download linux template_release libraries
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-template_release
+          path: demo/addons/fmod/libs/linux/
+
+      - name: Zip fmod addon
+        run: |
+          cd demo/addons/
+          zip -r addons.zip fmod -x '*/.gitignore'
+
+      - name: Upload addon artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: addons
+          path: demo/addons/addons.zip
+          archive: false
