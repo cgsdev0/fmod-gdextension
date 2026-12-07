@@ -1,8 +1,5 @@
-name: 🌈 Release
+name: Just build linux
 on:
-  push:
-    tags:
-      - '\d+.\d+.\d+-\d+.\d+.\d+'
   workflow_dispatch: {}
 
 # Global Settings
