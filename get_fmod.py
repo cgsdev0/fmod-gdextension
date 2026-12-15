@@ -24,6 +24,7 @@ elif platform == 'windows':
     downloadlink = f'https://www.fmod.com/api-get-download-link?path=files/fmodstudio/api/Windows/&filename=fmodstudioapi{fmod_version}win-installer.exe&user='
 elif platform == 'android':
     # Android...
+    https://www.fmod.com/api-get-download-link?path=files%2Ffmodstudio%2Fapi%2FLinux%2F&filename=fmodstudioapi20314linux.tar.gz
     filename = f'fmodstudioapi{fmod_version}android.tar.gz'
     downloadlink = f'https://www.fmod.com/api-get-download-link?path=files/fmodstudio/api/Android/&filename=fmodstudioapi{fmod_version}android.tar.gz&user='
 elif platform == 'ios':
@@ -44,7 +45,7 @@ else:
 print("Received token from FMOD login API.")
 
 # Next request a download link using the token!
-response = requests.get(downloadlink, headers = {"Authorization": f"Bearer {token}"}).json()
+response = requests.get(downloadlink, headers = {"Authorization": f"FMOD {token}"}).json()
 print(response)
 url = response["url"]
 
