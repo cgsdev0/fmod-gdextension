@@ -1,0 +1,113 @@
+name: Just build mac
+on:
+  push:
+    tags:
+      - '\d+.\d+.\d+-\d+.\d+.\d+'
+  workflow_dispatch: {}
+
+# Global Settings
+env:
+  GODOT_VERSION: 4.5
+  NDK_VERSION: 28.2.13676358
+  TARGET_PATH: demo/addons/fmod/libs/
+  TARGET_NAME: libGodotFmod
+  FMOD_VERSION: 20306
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+
+          - name: MacOS Editor Compilation
+            os: "macos-15"
+            platform: macos
+            target: editor
+            fmod-executable-suffix: osx.dmg
+            fmod-core-platform-folder: osx/core/lib
+            fmod-studio-platform-folder: osx/studio/lib
+            fmod-library-suffix: dylib
+            godot-executable-download-suffix: macos.universal.zip
+            godot-executable: Godot.app/Contents/MacOs/Godot
+            shell: bash
+
+          - name: MacOS Debug Compilation
+            os: "macos-15"
+            platform: macos
+            target: template_debug
+            fmod-executable-suffix: osx.dmg
+            shell: bash
+
+          - name: MacOS Release Compilation
+            os: "macos-15"
+            platform: macos
+            target: template_release
+            fmod-executable-suffix: osx.dmg
+            shell: bash
+
+
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          submodules: recursive
+
+      - name: Compile native plugin
+        uses: ./.github/actions/create-native-build
+        with:
+          platform: ${{ matrix.platform }}
+          target: ${{ matrix.target }}
+          additional-python-packages: ${{ matrix.additional-python-packages }}
+          flags: ${{ matrix.flags }}
+          fmod-executable-suffix: ${{ matrix.fmod-executable-suffix }}
+          fmod-user: ${{ secrets.FMODUSER }}
+          fmod-password: ${{ secrets.FMODPASS }}
+          shell: ${{ matrix.shell }}
+
+  package-godot-addon:
+    needs: [build]
+    strategy:
+      matrix:
+        include:
+          - os: "ubuntu-22.04"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+        with:
+          lfs: true
+          submodules: recursive
+
+      - name: Download macos editor libraries
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-editor
+          path: demo/addons/fmod/libs/macos/
+
+      - name: Download macos template_debug libraries
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-template_debug
+          path: demo/addons/fmod/libs/macos/
+
+      - name: Download macos template_release libraries
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-template_release
+          path: demo/addons/fmod/libs/macos/
+
+      - name: Zip fmod addon
+        run: |
+          cd demo/addons/
+          zip -r addons.zip fmod -x '*/.gitignore'
+
+      - name: Upload addon artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: addons
+          path: demo/addons/addons.zip
+          archive: false
