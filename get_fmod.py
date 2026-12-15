@@ -36,11 +36,16 @@ downloadlink += user
 # First login and get a token!
 response = requests.post(fmodlink, auth = (user, password)).json()
 token = response["token"]
+if !token:
+    print("token is falsy")
+else:
+    print("TOKEN STARTS WITH ", token[:5])
 
 print("Received token from FMOD login API.")
 
 # Next request a download link using the token!
 response = requests.get(downloadlink, headers = {"Authorization": f"Bearer {token}"}).json()
+print(response)
 url = response["url"]
 
 # Download FMOD!
