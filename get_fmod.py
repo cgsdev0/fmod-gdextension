@@ -36,7 +36,7 @@ downloadlink += user
 # First login and get a token!
 response = requests.post(fmodlink, auth = (user, password)).json()
 token = response["token"]
-if !token:
+if not token:
     print("token is falsy")
 else:
     print("TOKEN STARTS WITH ", token[:5])
